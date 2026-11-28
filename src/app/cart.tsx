@@ -1,300 +1,194 @@
-import React from 'react';
-import { 
-  StyleSheet, 
-  Text, 
-  View, 
-  SafeAreaView, 
-  TouchableOpacity, 
-  ScrollView, 
-  Image 
-} from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useCart } from "../context/CartContext";
 
 export default function CartScreen() {
   const router = useRouter();
+  const { cart, updateQuantity, clearCart } = useCart();
+  const [mode, setMode] = useState<"Deliver" | "Pick Up">("Deliver");
+  const [orderPlaced, setOrderPlaced] = useState(false);
+
+  const itemsTotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const deliveryFee = mode === "Deliver" && cart.length > 0 ? 1.0 : 0;
+  const grandTotal = itemsTotal + deliveryFee;
+
+  const handleOrder = () => {
+    clearCart();
+    setOrderPlaced(true);
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
+    <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.iconButton} onPress={() => router.back()}>
-          <Text style={styles.iconText}>‹</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Order</Text>
-        <View style={{ width: 40 }} />
+        <View style={{ width: 48 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
-        
-        {/* Тип доставки (Delivery / Pick Up) */}
-        <View style={styles.switchContainer}>
-          <TouchableOpacity style={[styles.switchBtn, styles.activeSwitch]}>
-            <Text style={[styles.switchText, styles.activeSwitchText]}>Deliver</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.switchBtn}>
-            <Text style={styles.switchText}>Pick Up</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Адрес доставки */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Delivery Address</Text>
-          <Text style={styles.addressTitle}>Jl. Kpg Sutoyo</Text>
-          <Text style={styles.addressSubtitle}>Kpg. Sutoyo No. 62, Bilzen, Tanjungbalai.</Text>
-          <View style={styles.addressActions}>
-            <TouchableOpacity style={styles.outlineBtn}>
-              <Text style={styles.outlineBtnText}>Edit Address</Text>
+      <View style={styles.modeSwitch}>
+        {(["Deliver", "Pick Up"] as const).map((item) => {
+          const active = mode === item;
+          return (
+            <TouchableOpacity
+              key={item}
+              style={[styles.modeBtn, active && styles.modeBtnActive]}
+              onPress={() => setMode(item)}
+            >
+              <Text style={[styles.modeText, active && styles.modeTextActive]}>
+                {item}
+              </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.outlineBtn}>
-              <Text style={styles.outlineBtnText}>Add Note</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+          );
+        })}
+      </View>
 
-        <View style={styles.divider} />
+      <View style={styles.box}>
+        <Text style={styles.sectionTitle}>Delivery Address</Text>
+        <Text style={styles.addressTitle}>Jl. Kpg Sutoyo</Text>
+        <Text style={styles.addressSub}>
+          Kpg. Sutoyo No. 620, Bilzen, Tanjungbalai.
+        </Text>
+      </View>
 
-        {/* Товар в заказе */}
-        <View style={styles.cartItem}>
-          <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1578314675249-a6919f80cc4e?w=500&auto=format&fit=crop&q=60' }} 
-            style={styles.itemImage} 
-          />
-          <View style={styles.itemInfo}>
-            <Text style={styles.itemName}>Caffe Mocha</Text>
-            <Text style={styles.itemSubtitle}>Deep Foam</Text>
-          </View>
-          <View style={styles.counterContainer}>
-            <TouchableOpacity style={styles.counterBtn}><Text>-</Text></TouchableOpacity>
-            <Text style={styles.counterText}>1</Text>
-            <TouchableOpacity style={styles.counterBtn}><Text>+</Text></TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        {/* Способ оплаты */}
-        <View style={styles.paymentBox}>
-          <View style={styles.paymentLeft}>
-            <Text style={styles.walletIcon}>💳</Text>
-            <View>
-              <Text style={styles.paymentTitle}>Cash / Wallet</Text>
-              <Text style={styles.paymentAmount}>$ 5.53</Text>
+      <View style={styles.box}>
+        {cart.length === 0 ? (
+          <Text style={styles.emptyText}>
+            {orderPlaced
+              ? "Order placed! Your coffee is being prepared."
+              : "Cart is empty."}
+          </Text>
+        ) : (
+          cart.map((item) => (
+            <View key={`${item.id}-${item.size}`} style={styles.cartRow}>
+              <View>
+                <Text style={styles.itemName}>
+                  {item.name} ({item.size})
+                </Text>
+                <Text style={styles.itemSub}>{item.subtitle}</Text>
+              </View>
+              <View style={styles.qtyControls}>
+                <TouchableOpacity
+                  style={styles.qtyBtn}
+                  onPress={() => updateQuantity(item.id, item.size, -1)}
+                >
+                  <Text style={styles.qtyBtnText}>-</Text>
+                </TouchableOpacity>
+                <Text style={styles.qtyValue}>{item.quantity}</Text>
+                <TouchableOpacity
+                  style={styles.qtyBtn}
+                  onPress={() => updateQuantity(item.id, item.size, 1)}
+                >
+                  <Text style={styles.qtyBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-          <Text style={styles.arrowIcon}>⌄</Text>
-        </View>
-
-      </ScrollView>
-
-      {/* Кнопка оформления заказа */}
-      <View style={styles.footer}>
-        <View>
-          <Text style={styles.totalLabel}>Total Payment</Text>
-          <Text style={styles.totalValue}>$ 4.53</Text>
-        </View>
-        <TouchableOpacity style={styles.orderButton} onPress={() => alert('Заказ успешно создан!')}>
-          <Text style={styles.orderButtonText}>Order</Text>
-        </TouchableOpacity>
+          ))
+        )}
       </View>
-    </SafeAreaView>
+
+      <View style={styles.box}>
+        <Text style={styles.sectionTitle}>Payment Summary</Text>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Price</Text>
+          <Text style={styles.summaryValue}>$ {itemsTotal.toFixed(2)}</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Delivery Fee</Text>
+          <Text style={styles.summaryValue}>$ {deliveryFee.toFixed(2)}</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Total Payment</Text>
+          <Text style={styles.summaryTotal}>$ {grandTotal.toFixed(2)}</Text>
+        </View>
+      </View>
+
+      <TouchableOpacity style={styles.orderBtn} onPress={handleOrder}>
+        <Text style={styles.orderBtnText}>Order</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
+  container: { flex: 1, backgroundColor: "#F9F9F9", padding: 20 },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
   },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  iconText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#2F2D2C',
-  },
-  scrollContainer: {
-    padding: 24,
-  },
-  switchContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#EDEDED',
+  backText: { fontSize: 15, fontWeight: "600", color: "#2F2D2C" },
+  headerTitle: { fontSize: 18, fontWeight: "700", color: "#2F2D2C" },
+  modeSwitch: {
+    flexDirection: "row",
+    backgroundColor: "#EDEDED",
     borderRadius: 12,
     padding: 4,
-    marginBottom: 24,
+    marginBottom: 16,
   },
-  switchBtn: {
+  modeBtn: {
     flex: 1,
     paddingVertical: 10,
-    alignItems: 'center',
     borderRadius: 10,
+    alignItems: "center",
   },
-  activeSwitch: {
-    backgroundColor: '#C67C4E',
-  },
-  switchText: {
-    color: '#2F2D2C',
-    fontWeight: '600',
-  },
-  activeSwitchText: {
-    color: '#fff',
-  },
-  section: {
-    marginBottom: 20,
+  modeBtnActive: { backgroundColor: "#C67C4E" },
+  modeText: { fontWeight: "600", color: "#2F2D2C" },
+  modeTextActive: { color: "#FFFFFF" },
+  box: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2F2D2C',
-    marginBottom: 12,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#2F2D2C",
+    marginBottom: 6,
   },
-  addressTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#2F2D2C',
-    marginBottom: 4,
-  },
-  addressSubtitle: {
-    fontSize: 12,
-    color: '#9B9B9B',
-    marginBottom: 12,
-  },
-  addressActions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  outlineBtn: {
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    paddingHorizontal: 12,
+  addressTitle: { fontSize: 14, fontWeight: "600", color: "#2F2D2C" },
+  addressSub: { fontSize: 12, color: "#8D8D8D", marginTop: 2 },
+  emptyText: { fontSize: 14, color: "#6E6E6E" },
+  cartRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 6,
-    borderRadius: 16,
   },
-  outlineBtnText: {
-    fontSize: 12,
-    color: '#2F2D2C',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#EAEAEA',
-    marginVertical: 16,
-  },
-  cartItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  itemImage: {
-    width: 54,
-    height: 54,
-    borderRadius: 12,
-  },
-  itemInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  itemName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2F2D2C',
-  },
-  itemSubtitle: {
-    fontSize: 12,
-    color: '#9B9B9B',
-  },
-  counterContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  counterBtn: {
+  itemName: { fontSize: 15, fontWeight: "600", color: "#2F2D2C" },
+  itemSub: { fontSize: 12, color: "#9B9B9B" },
+  qtyControls: { flexDirection: "row", alignItems: "center", gap: 10 },
+  qtyBtn: {
     width: 28,
     height: 28,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderRadius: 8,
+    backgroundColor: "#F2F2F2",
+    justifyContent: "center",
+    alignItems: "center",
   },
-  counterText: {
-    fontSize: 14,
-    fontWeight: 'bold',
+  qtyBtnText: { fontSize: 16, fontWeight: "700", color: "#2F2D2C" },
+  qtyValue: { fontSize: 14, fontWeight: "700", color: "#2F2D2C" },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 6,
   },
-  paymentBox: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    borderRadius: 16,
-    padding: 12,
-  },
-  paymentLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  walletIcon: {
-    fontSize: 20,
-  },
-  paymentTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#2F2D2C',
-  },
-  paymentAmount: {
-    fontSize: 12,
-    color: '#C67C4E',
-    fontWeight: 'bold',
-  },
-  arrowIcon: {
-    fontSize: 18,
-    color: '#9B9B9B',
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 24,
-    borderTopWidth: 1,
-    borderColor: '#EAEAEA',
-    backgroundColor: '#fff',
-  },
-  totalLabel: {
-    fontSize: 12,
-    color: '#9B9B9B',
-  },
-  totalValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#2F2D2C',
-  },
-  orderButton: {
-    backgroundColor: '#C67C4E',
-    paddingHorizontal: 48,
+  summaryLabel: { fontSize: 14, color: "#6E6E6E" },
+  summaryValue: { fontSize: 14, fontWeight: "600", color: "#2F2D2C" },
+  summaryTotal: { fontSize: 15, fontWeight: "700", color: "#C67C4E" },
+  orderBtn: {
+    marginTop: "auto",
+    backgroundColor: "#C67C4E",
     paddingVertical: 16,
     borderRadius: 16,
+    alignItems: "center",
   },
-  orderButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  orderBtnText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
 });
