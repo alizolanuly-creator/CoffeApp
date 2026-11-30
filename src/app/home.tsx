@@ -291,8 +291,7 @@ const styles = StyleSheet.create({
   addBtnText: { color: "#FFFFFF", fontSize: 18, fontWeight: "700" },
   bottomBar: {
     flexDirection: "row",
-    justifyContent: "space-around"git status
-git branch,
+    justifyContent: "space-around",
     paddingVertical: 14,
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
